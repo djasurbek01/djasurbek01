@@ -104,8 +104,6 @@
   <img alt="Граф контрибуций за последний год" src="https://raw.githubusercontent.com/djasurbek01/djasurbek01/output/github-contributions-dark.svg" width="100%">
 </picture>
 
-<p align="right"><sub>Обновляется автоматически каждые 6 часов · GitHub Actions + GraphQL API</sub></p>
-
 <br><br>
 
 <picture>

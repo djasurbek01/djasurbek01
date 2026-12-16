@@ -104,8 +104,6 @@ I actively bring **AI** into products: connecting LLMs, building AI assistants a
   <img alt="Contribution graph for the last year" src="https://raw.githubusercontent.com/djasurbek01/djasurbek01/output/github-contributions-en-dark.svg" width="100%">
 </picture>
 
-<p align="right"><sub>Updated automatically every 6 hours · GitHub Actions + GraphQL API</sub></p>
-
 <br><br>
 
 <picture>
