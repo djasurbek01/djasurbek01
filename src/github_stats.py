@@ -17,7 +17,7 @@ import sys
 import urllib.request
 
 import build
-from build import THEMES, Svg, measure
+from build import THEMES, L, Svg, measure
 
 QUERY = """
 query($login: String!) {
@@ -45,7 +45,10 @@ HEAT = {
     "dark": ["#1c1c21", "#1e3a8a", "#1d4ed8", "#3b82f6", "#93c5fd"],
     "light": ["#ebebee", "#bfdbfe", "#93c5fd", "#3b82f6", "#1d4ed8"],
 }
-MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+MONTHS = {
+    "ru": ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"],
+    "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+}
 
 
 def fetch(login: str) -> dict:
@@ -118,6 +121,8 @@ def summarize(user: dict) -> dict:
 
 
 def plural(n: int, one: str, few: str, many: str) -> str:
+    if build.LANG == "en":
+        return one if n == 1 else many
     n = abs(n) % 100
     if 11 <= n <= 19:
         return many
@@ -127,10 +132,12 @@ def plural(n: int, one: str, few: str, many: str) -> str:
 def overview(theme: str, d: dict) -> Svg:
     W = 900
     tiles = [
-        (f"{d['total']}", "контрибуций за год"),
-        (f"{d['current']}", f"{plural(d['current'], 'день', 'дня', 'дней')} — текущая серия"),
-        (f"{d['longest']}", f"{plural(d['longest'], 'день', 'дня', 'дней')} — лучшая серия"),
-        (f"{d['repos']}", "публичных репозиториев"),
+        (f"{d['total']}", L("контрибуций за год", "contributions in the last year")),
+        (f"{d['current']}", L(f"{plural(d['current'], 'день', 'дня', 'дней')} — текущая серия",
+                              f"{plural(d['current'], 'day', '', 'days')} — current streak")),
+        (f"{d['longest']}", L(f"{plural(d['longest'], 'день', 'дня', 'дней')} — лучшая серия",
+                              f"{plural(d['longest'], 'day', '', 'days')} — longest streak")),
+        (f"{d['repos']}", L("публичных репозиториев", "public repositories")),
     ]
     langs = d["langs"]
     # legend layout
@@ -143,7 +150,7 @@ def overview(theme: str, d: dict) -> Svg:
         legend.append((x, y0, name, color, share))
         x += w
     H = 24 + 104 + 30 + 22 + 10 + 22 + y0 + 22 + 6
-    s = Svg(W, H, theme, "GitHub-статистика")
+    s = Svg(W, H, theme, L("GitHub-статистика", "GitHub stats"))
     t = s.t
     s.add(f'<rect x="1" y="1" width="898" height="{H - 2}" rx="18" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     tw = (W - 56 - 3 * 12) / 4
@@ -153,7 +160,7 @@ def overview(theme: str, d: dict) -> Svg:
         s.text(tx + 18, 76, num, 34, 700, ls=-0.8, fill=t["accent"] if i == 1 else t["text"])
         s.text(tx + 18, 104, lab, 13, 400, fill=t["text3"])
     y = 24 + 104 + 36
-    s.text(28, y, "// языки в публичных репозиториях", 12, 400, "mono", t["text3"])
+    s.text(28, y, L("// языки в публичных репозиториях", "// languages in public repositories"), 12, 400, "mono", t["text3"])
     y += 16
     bx, bw = 28, W - 56
     s.defs_add(f'<clipPath id="bar"><rect x="{bx}" y="{y}" width="{bw}" height="10" rx="5"/></clipPath>')
@@ -178,7 +185,7 @@ def heatmap(theme: str, d: dict) -> Svg:
     gw = len(weeks) * (cell + gap) - gap
     x0 = (W - gw) / 2
     H = 24 + 22 + 7 * (cell + gap) + 46
-    s = Svg(W, H, theme, f"{d['total']} контрибуций за последний год")
+    s = Svg(W, H, theme, L(f"{d['total']} контрибуций за последний год", f"{d['total']} contributions in the last year"))
     t = s.t
     s.add(f'<rect x="1" y="1" width="898" height="{H - 2}" rx="18" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     counts = sorted(c["contributionCount"] for w in weeks for c in w["contributionDays"] if c["contributionCount"])
@@ -196,7 +203,7 @@ def heatmap(theme: str, d: dict) -> Svg:
         x = x0 + wi * (cell + gap)
         first = dt.date.fromisoformat(w["contributionDays"][0]["date"])
         if first.month != last_month and first.day <= 7 and wi < len(weeks) - 2:
-            s.text(x, 36, MONTHS[first.month - 1], 11, 400, "mono", t["text3"])
+            s.text(x, 36, MONTHS[build.LANG][first.month - 1], 11, 400, "mono", t["text3"])
         last_month = first.month if first.day <= 7 else last_month
         for c in w["contributionDays"]:
             wd = (dt.date.fromisoformat(c["date"]).weekday() + 1) % 7
@@ -206,13 +213,15 @@ def heatmap(theme: str, d: dict) -> Svg:
     s.add("".join(cells))
     fy = gy + 7 * (cell + gap) + 24
     s.runs(x0, fy, [(f"{d['total']}", t["text"], 600),
-                    (f" {plural(d['total'], 'контрибуция', 'контрибуции', 'контрибуций')} за последний год", t["text3"], 400)],
+                    (L(f" {plural(d['total'], 'контрибуция', 'контрибуции', 'контрибуций')} за последний год",
+                      f" {plural(d['total'], 'contribution', '', 'contributions')} in the last year"), t["text3"], 400)],
            13, "sans")
-    lx = x0 + gw - 5 * (cell + gap) - measure("больше", 11, 400, "mono") - 8
-    s.text(lx - 8, fy, "меньше", 11, 400, "mono", t["text3"], anchor="end")
+    more, less = L("больше", "more"), L("меньше", "less")
+    lx = x0 + gw - 5 * (cell + gap) - measure(more, 11, 400, "mono") - 8
+    s.text(lx - 8, fy, less, 11, 400, "mono", t["text3"], anchor="end")
     for i, col in enumerate(HEAT[theme]):
         s.add(f'<rect x="{lx + i * (cell + gap):.1f}" y="{fy - 11}" width="{cell}" height="{cell}" rx="3" fill="{col}"/>')
-    s.text(lx + 5 * (cell + gap) + 5, fy, "больше", 11, 400, "mono", t["text3"])
+    s.text(lx + 5 * (cell + gap) + 5, fy, more, 11, 400, "mono", t["text3"])
     return s
 
 
@@ -220,9 +229,10 @@ def main():
     login, out = sys.argv[1], sys.argv[2]
     build.OUT = build.pathlib.Path(out)
     data = summarize(mock() if "--mock" in sys.argv else fetch(login))
-    for theme in THEMES:
-        overview(theme, data).save("github-stats")
-        heatmap(theme, data).save("github-contributions")
+    for build.LANG in ("ru", "en"):
+        for theme in THEMES:
+            overview(theme, data).save("github-stats")
+            heatmap(theme, data).save("github-contributions")
     print(f"total={data['total']} current={data['current']} longest={data['longest']} repos={data['repos']}")
 
 

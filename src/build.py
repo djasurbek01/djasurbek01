@@ -67,7 +67,7 @@ class Face:
         return units * size / self.upm + ls * len(s)
 
     def woff2(self, chars: set[str]) -> str:
-        font = TTFont(io.BytesIO(self.raw))
+        font = TTFont(io.BytesIO(self.raw), recalcTimestamp=False)
         opts = subset.Options()
         opts.flavor = "woff2"
         opts.layout_features = ["*"]
@@ -110,6 +110,14 @@ def wrap(s: str, size: float, maxw: float, w: int = 400, fam: str = "sans") -> l
     if cur:
         lines.append(cur)
     return lines
+
+
+LANG = "ru"
+
+
+def L(ru: str, en: str) -> str:
+    """Pick the string for the language currently being rendered."""
+    return en if LANG == "en" else ru
 
 
 def esc(s: str) -> str:
@@ -170,7 +178,8 @@ class Svg:
 
     def save(self, stem: str):
         OUT.mkdir(exist_ok=True)
-        (OUT / f"{stem}-{self.name}.svg").write_text(self.render(), encoding="utf-8")
+        lang = "" if LANG == "ru" else f"-{LANG}"
+        (OUT / f"{stem}{lang}-{self.name}.svg").write_text(self.render(), encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- icons
@@ -271,7 +280,7 @@ W = 900
 
 
 def hero(theme: str):
-    s = Svg(W, 480, theme, "Джасурбек Нишонов — Full-stack веб-разработчик")
+    s = Svg(W, 480, theme, L("Джасурбек Нишонов — Full-stack веб-разработчик", "Dzhasurbek Nishonov — Full-stack web developer"))
     t = s.t
     s.defs_add(f'<radialGradient id="glow" cx="80%" cy="0%" r="70%">'
                f'<stop offset="0" stop-color="{t["accent"]}" stop-opacity="{t["glow"]}"/>'
@@ -291,34 +300,37 @@ def hero(theme: str):
 
     # top bar
     s.add(f'<rect x="40" y="30" width="38" height="38" rx="10" fill="{t["text"]}"/>')
-    s.text(59, 55, "ДН", 15, 700, fill=t["bg"], anchor="middle")
-    s.text(90, 55, "Нишонов", 17, 600)
+    s.text(59, 55, L("ДН", "DN"), 15, 700, fill=t["bg"], anchor="middle")
+    s.text(90, 55, L("Нишонов", "Nishonov"), 17, 600)
     s.text(860, 54, "nishonov.ru", 13, 400, "mono", t["text3"], anchor="end")
     s.add(line_icon("arrow", 860 - measure("nishonov.ru", 13, 400, "mono") - 22, 41, 16, t["text3"]))
 
     # status pill
-    label = "Открыт для новых проектов"
+    label = L("Открыт для новых проектов", "Open to new projects")
     pw = 40 + measure(label, 13, 500)
     s.add(f'<rect x="40" y="98" width="{pw:.1f}" height="30" rx="15" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     s.add(pulse(57, 113, 3.5, t["ok"]))
     s.text(70, 117.5, label, 13, 500, fill=t["text2"])
 
     # name + role
-    s.text(38, 190, "Джасурбек", 62, 700, ls=-1.8)
-    s.text(38, 254, "Нишонов", 62, 700, ls=-1.8)
-    s.runs(40, 296, [("Full-stack", t["accent"], 600), (" веб-разработчик", t["text2"], 500)], 25, "sans")
-    desc = "Разрабатываю надёжные сайты, веб-приложения, API, Telegram-ботов и решения на базе ИИ для бизнеса."
+    s.text(38, 190, L("Джасурбек", "Dzhasurbek"), 62, 700, ls=-1.8)
+    s.text(38, 254, L("Нишонов", "Nishonov"), 62, 700, ls=-1.8)
+    s.runs(40, 296, [("Full-stack", t["accent"], 600), (L(" веб-разработчик", " web developer"), t["text2"], 500)], 25, "sans")
+    desc = L("Разрабатываю надёжные сайты, веб-приложения, API, Telegram-ботов и решения на базе ИИ для бизнеса.",
+             "I build reliable websites, web apps, APIs, Telegram bots and AI-powered solutions for business.")
     for i, ln in enumerate(wrap(desc, 16.5, 400)):
         s.text(40, 332 + i * 24, ln, 16.5, 400, fill=t["text2"])
 
     # stats
     x = 40
-    for num, lab in [("5+", "лет в разработке"), ("3", "компании"), ("20+", "технологий")]:
+    stats = [("5+", L("лет в разработке", "years of experience")), ("3", L("компании", "companies")),
+             ("20+", L("технологий", "technologies"))]
+    for num, lab in stats:
         s.text(x, 440, num, 30, 700, ls=-0.5)
         s.text(x, 462, lab, 12.5, 400, fill=t["text3"])
         nw = max(measure(num, 30, 700), measure(lab, 12.5)) + 26
         x += nw
-        if lab != "технологий":
+        if num != "20+":
             s.add(f'<line x1="{x - 13}" y1="414" x2="{x - 13}" y2="464" stroke="{t["line"]}"/>')
 
     # code window
@@ -326,12 +338,12 @@ def hero(theme: str):
         [("<?php", t["text3"])],
         [],
         [("$developer", t["accent"]), (" = [", t["text3"])],
-        [("    'name'  ", t["text"]), ("=> ", t["text3"]), ("'Джасурбек Нишонов'", t["str"]), (",", t["text3"])],
+        [("    'name'  ", t["text"]), ("=> ", t["text3"]), (L("'Джасурбек Нишонов'", "'Dzhasurbek Nishonov'"), t["str"]), (",", t["text3"])],
         [("    'role'  ", t["text"]), ("=> ", t["text3"]), ("'Full-stack'", t["str"]), (",", t["text3"])],
         [("    'stack' ", t["text"]), ("=> [", t["text3"]), ("'PHP'", t["str"]), (", ", t["text3"]),
          ("'Laravel'", t["str"]), (", ", t["text3"]), ("'React'", t["str"]), ("],", t["text3"])],
         [("    'ai'    ", t["text"]), ("=> [", t["text3"]), ("'LLM'", t["str"]), (", ", t["text3"]),
-         ("'RAG'", t["str"]), (", ", t["text3"]), ("'AI-агенты'", t["str"]), ("],", t["text3"])],
+         ("'RAG'", t["str"]), (", ", t["text3"]), (L("'AI-агенты'", "'AI agents'"), t["str"]), ("],", t["text3"])],
         [("    'since' ", t["text"]), ("=> ", t["text3"]), ("2021", t["num"]), (",", t["text3"])],
         [("];", t["text3"])],
     ]
@@ -366,14 +378,15 @@ def hero(theme: str):
     s.save("hero")
 
 
-SECTIONS = [
-    ("01", "Обо мне", "about"),
-    ("02", "Технологии", "stack"),
-    ("03", "Избранные проекты", "projects"),
-    ("04", "GitHub-статистика", "github"),
-    ("05", "Сейчас в работе", "now"),
-    ("06", "Контакты", "contact"),
-]
+def sections():
+    return [
+        ("01", L("Обо мне", "About me"), "about"),
+        ("02", L("Технологии", "Tech stack"), "stack"),
+        ("03", L("Избранные проекты", "Featured projects"), "projects"),
+        ("04", L("GitHub-статистика", "GitHub stats"), "github"),
+        ("05", L("Сейчас в работе", "Currently working on"), "now"),
+        ("06", L("Контакты", "Contact"), "contact"),
+    ]
 
 
 def section(theme: str, num: str, title: str, slug: str):
@@ -395,14 +408,18 @@ def section(theme: str, num: str, title: str, slug: str):
 
 
 def timeline(theme: str):
-    s = Svg(W, 214, theme, "Опыт: 2021 — фриланс, 2022 — Интелсиб, 2023 — Окцепт, 2025 — Direct Marketing")
+    s = Svg(W, 214, theme, L("Опыт: 2021 — фриланс, 2022 — Интелсиб, 2023 — Окцепт, 2025 — Direct Marketing",
+                             "Experience: 2021 — freelance, 2022 — Intelsib, 2023 — Okcept, 2025 — Direct Marketing"))
     t = s.t
     s.add(f'<rect x="1" y="1" width="898" height="212" rx="18" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     items = [
-        ("2021 — 2022", "Фриланс", "Full-stack разработчик", ["PHP", "OpenCart", "WordPress", "MODX"]),
-        ("2022 — 2023", "Интелсиб", "PHP-разработчик", ["PHP", "1С-Битрикс", "WordPress"]),
-        ("2023 — 2025", "Окцепт", "Backend-разработчик", ["PHP", "Laravel", "React"]),
-        ("2025 — сейчас", "Direct Marketing", "Full-stack разработчик", ["Laravel", "React", "Docker"]),
+        ("2021 — 2022", L("Фриланс", "Freelance"), L("Full-stack разработчик", "Full-stack developer"),
+         ["PHP", "OpenCart", "WordPress", "MODX"]),
+        ("2022 — 2023", L("Интелсиб", "Intelsib"), L("PHP-разработчик", "PHP developer"),
+         ["PHP", L("1С-Битрикс", "1C-Bitrix"), "WordPress"]),
+        ("2023 — 2025", L("Окцепт", "Okcept"), L("Backend-разработчик", "Backend developer"), ["PHP", "Laravel", "React"]),
+        (L("2025 — сейчас", "2025 — present"), "Direct Marketing", L("Full-stack разработчик", "Full-stack developer"),
+         ["Laravel", "React", "Docker"]),
     ]
     x0, col, ly = 36, 210, 74
     s.defs_add(f'<linearGradient id="tl" x1="0" x2="1"><stop offset="0" stop-color="{t["line2"]}"/>'
@@ -424,19 +441,26 @@ def timeline(theme: str):
     s.save("timeline")
 
 
-STACK = [
+def stack_data():
+  return [
     ("Backend", ["php", "laravel", "python", "django"], [("REST API", ("line", "api"))]),
     ("Frontend", ["js", "react", "redux", "html", "css", "bootstrap"], []),
-    ("Базы данных", ["mysql"], [("Проектирование схем", ("line", "db")), ("Оптимизация запросов", ("line", "bolt")),
-                                ("Индексы и миграции", None)]),
-    ("CMS и e-commerce", ["wordpress"], [("1С-Битрикс", None), ("OpenCart", ("line", "cart")),
-                                         ("MODX", ("simple", "modx"))]),
-    ("DevOps и инструменты", ["docker", "git"], [("Telegram Bot API", ("simple", "telegram")),
-                                                ("CRM-интеграции", ("line", "link")), ("SEO", ("line", "chart"))]),
-    ("AI и автоматизация", [], [("Claude API", ("simple", "claude")), ("OpenAI API", ("line", "spark")),
-                                ("LLM-интеграции", ("line", "brain")), ("RAG и векторный поиск", ("line", "search")),
-                                ("AI-агенты", ("line", "agent")), ("Промпт-инжиниринг", ("line", "prompt"))]),
-]
+    (L("Базы данных", "Databases"), ["mysql"], [(L("Проектирование схем", "Schema design"), ("line", "db")),
+                                                (L("Оптимизация запросов", "Query optimization"), ("line", "bolt")),
+                                                (L("Индексы и миграции", "Indexes & migrations"), None)]),
+    (L("CMS и e-commerce", "CMS & e-commerce"), ["wordpress"], [(L("1С-Битрикс", "1C-Bitrix"), None),
+                                                                ("OpenCart", ("line", "cart")),
+                                                                ("MODX", ("simple", "modx"))]),
+    (L("DevOps и инструменты", "DevOps & tools"), ["docker", "git"], [
+        ("Telegram Bot API", ("simple", "telegram")),
+        (L("CRM-интеграции", "CRM integrations"), ("line", "link")), ("SEO", ("line", "chart"))]),
+    (L("AI и автоматизация", "AI & automation"), [], [
+        ("Claude API", ("simple", "claude")), ("OpenAI API", ("line", "spark")),
+        (L("LLM-интеграции", "LLM integrations"), ("line", "brain")),
+        (L("RAG и векторный поиск", "RAG & vector search"), ("line", "search")),
+        (L("AI-агенты", "AI agents"), ("line", "agent")),
+        (L("Промпт-инжиниринг", "Prompt engineering"), ("line", "prompt"))]),
+  ]
 
 
 def stack(theme: str):
@@ -444,7 +468,7 @@ def stack(theme: str):
     left, x0, xmax, pad = 34, 286, 866, 26
     # layout pass
     rows = []
-    for name, icons, chips in STACK:
+    for name, icons, chips in stack_data():
         items = [("icon", n, ICON) for n in icons] + [("chip", c, chip_width(c[0], icon=c[1])) for c in chips]
         lines, cur, x = [], [], x0
         for it in items:
@@ -457,7 +481,8 @@ def stack(theme: str):
         rows.append((name, lines))
     lh = ICON + 12
     h = sum(len(lines) * lh - 12 + pad * 2 for _, lines in rows) + 2
-    s = Svg(W, h, theme, "Технологии: Backend, Frontend, базы данных, CMS, DevOps, AI")
+    s = Svg(W, h, theme, L("Технологии: Backend, Frontend, базы данных, CMS, DevOps, AI",
+                          "Tech stack: backend, frontend, databases, CMS, DevOps, AI"))
     t = s.t
     s.add(f'<rect x="1" y="1" width="898" height="{h - 2}" rx="18" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     y = 1
@@ -479,17 +504,21 @@ def stack(theme: str):
     s.save("stack")
 
 
-PROJECTS = [
-    ("/01", "Платформа онлайн-продаж",
-     "Интернет-торговля с каталогом, корзиной, личным кабинетом и интеграцией платёжных систем.",
-     ["Laravel", "React", "MySQL"], "shop"),
-    ("/02", "Корпоративная панель управления",
-     "Внутренняя система с аналитикой, отчётностью и разграничением прав доступа для сотрудников.",
-     ["PHP", "JavaScript", "Bootstrap"], "dash"),
-    ("/03", "Telegram-боты и Mini App для бизнеса",
-     "Автоматизация продаж и заявок: бот и мини-приложение с синхронизацией данных в CRM.",
-     ["Laravel", "Telegram API", "CRM"], "bot"),
-]
+def projects():
+    return [
+        ("/01", L("Платформа онлайн-продаж", "Online sales platform"),
+         L("Интернет-торговля с каталогом, корзиной, личным кабинетом и интеграцией платёжных систем.",
+           "E-commerce with a product catalog, cart, customer account and payment system integrations."),
+         ["Laravel", "React", "MySQL"], "shop"),
+        ("/02", L("Корпоративная панель управления", "Corporate management dashboard"),
+         L("Внутренняя система с аналитикой, отчётностью и разграничением прав доступа для сотрудников.",
+           "Internal system with analytics, reporting and role-based access control for employees."),
+         ["PHP", "JavaScript", "Bootstrap"], "dash"),
+        ("/03", L("Telegram-боты и Mini App для бизнеса", "Telegram bots & Mini Apps for business"),
+         L("Автоматизация продаж и заявок: бот и мини-приложение с синхронизацией данных в CRM.",
+           "Sales and lead automation: a bot and a mini app with data synced to CRM."),
+         ["Laravel", "Telegram API", "CRM"], "bot"),
+    ]
 
 
 def illo(s: Svg, kind: str, x, y, w, h):
@@ -569,13 +598,13 @@ def illo(s: Svg, kind: str, x, y, w, h):
 
 
 def project(theme: str, idx: int):
-    num, title, desc, tags, kind = PROJECTS[idx]
+    num, title, desc, tags, kind = projects()[idx]
     tx, tmax = 36, 520
     tlines = wrap(title, 28, tmax, 700)
     dlines = wrap(desc, 16.5, 480)
     chip_y = max(270 - 72, 98 + len(tlines) * 34 + 2 + len(dlines) * 25 + 6)
     H = chip_y + 36 + 36
-    s = Svg(W, H, theme, f"Проект {num}: {title}")
+    s = Svg(W, H, theme, f"{L('Проект', 'Project')} {num}: {title}")
     t = s.t
     s.add(f'<rect x="1" y="1" width="898" height="{H - 2}" rx="18" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     s.text(tx, 56, num, 14, 500, "mono", t["accent"])
@@ -603,13 +632,14 @@ def project(theme: str, idx: int):
 
 def now(theme: str):
     lines = [
-        "Высоконагруженные сайты и системы автоматизации",
-        "Telegram Mini App и боты с интеграцией в CRM и внешние API",
-        "AI-ассистенты и агенты, поиск по базе знаний (RAG)",
-        "LLM-интеграции в сайты, CRM и Telegram-ботов",
+        L("Высоконагруженные сайты и системы автоматизации", "High-load websites and automation systems"),
+        L("Telegram Mini App и боты с интеграцией в CRM и внешние API",
+          "Telegram Mini Apps and bots integrated with CRM and external APIs"),
+        L("AI-ассистенты и агенты, поиск по базе знаний (RAG)", "AI assistants and agents, knowledge-base search (RAG)"),
+        L("LLM-интеграции в сайты, CRM и Telegram-ботов", "LLM integrations for websites, CRM and Telegram bots"),
     ]
     h = 56 + 34 + 34 + len(lines) * 32 + 34 + 30
-    s = Svg(W, h, theme, "Сейчас в работе")
+    s = Svg(W, h, theme, L("Сейчас в работе", "Currently working on"))
     t = s.t
     s.add(f'<rect x="1" y="1" width="898" height="{h - 2}" rx="18" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     s.add(f'<line x1="1" y1="42" x2="899" y2="42" stroke="{t["line"]}"/>')
@@ -619,7 +649,7 @@ def now(theme: str):
     y = 82
     s.runs(30, y, [("$ ", t["accent"]), ("cat now.md", t["text"])], 15, "mono")
     y += 34
-    s.runs(30, y, [("# ", t["text3"]), ("Direct Marketing", t["text"], 600), (" · full-stack · 2025 — сейчас", t["text3"])], 14, "mono")
+    s.runs(30, y, [("# ", t["text3"]), ("Direct Marketing", t["text"], 600), (L(" · full-stack · 2025 — сейчас", " · full-stack · 2025 — present"), t["text3"])], 14, "mono")
     y += 38
     for ln in lines:
         s.text(30, y, "→", 16, 500, "mono", t["accent"])
@@ -634,22 +664,22 @@ def now(theme: str):
 
 
 def contact(theme: str):
-    s = Svg(W, 250, theme, "Давайте обсудим ваш проект")
+    s = Svg(W, 250, theme, L("Давайте обсудим ваш проект", "Let's discuss your project"))
     t = s.t
     s.defs_add(f'<radialGradient id="cg" cx="100%" cy="100%" r="75%"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="{t["glow"]}"/>'
                f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0"/></radialGradient>')
     s.add(f'<rect x="1" y="1" width="898" height="248" rx="20" fill="{t["bg"]}"/>')
     s.add(f'<rect x="1" y="1" width="898" height="248" rx="20" fill="url(#cg)"/>')
     s.add(f'<rect x="1" y="1" width="898" height="248" rx="20" stroke="{t["line"]}"/>')
-    label = "Открыт для новых проектов"
+    label = L("Открыт для новых проектов", "Open to new projects")
     pw = 40 + measure(label, 13, 500)
     s.add(f'<rect x="40" y="36" width="{pw:.1f}" height="30" rx="15" fill="{t["surface"]}" stroke="{t["line"]}"/>')
     s.add(pulse(57, 51, 3.5, t["ok"]))
     s.text(70, 55.5, label, 13, 500, fill=t["text2"])
-    s.text(38, 118, "Давайте обсудим", 40, 700, ls=-1)
-    s.text(38, 164, "ваш проект", 40, 700, ls=-1, fill=t["accent"])
-    s.text(40, 200, "Опишите задачу — отвечу в течение рабочего дня.", 15.5, 400, fill=t["text2"])
-    s.text(40, 222, "Быстрее всего — в Telegram.", 15.5, 400, fill=t["text2"])
+    s.text(38, 118, L("Давайте обсудим", "Let's discuss"), 40, 700, ls=-1)
+    s.text(38, 164, L("ваш проект", "your project"), 40, 700, ls=-1, fill=t["accent"])
+    s.text(40, 200, L("Опишите задачу — отвечу в течение рабочего дня.", "Describe your task — I'll reply within one business day."), 15.5, 400, fill=t["text2"])
+    s.text(40, 222, L("Быстрее всего — в Telegram.", "Telegram is the fastest way to reach me."), 15.5, 400, fill=t["text2"])
     rows = [("email", "info@nishonov.ru"), ("telegram", "@dzhasurbek"), ("web", "nishonov.ru")]
     kx, vx = 560, 650
     y = 100
@@ -661,13 +691,14 @@ def contact(theme: str):
     s.save("contact")
 
 
-BUTTONS = [
-    ("portfolio", "Портфолио", ("line", "globe"), True),
+def buttons():
+  return [
+    ("portfolio", L("Портфолио", "Portfolio"), ("line", "globe"), True),
     ("telegram", "Telegram", ("simple", "telegram"), False),
     ("email", "Email", ("line", "mail"), False),
     ("whatsapp", "WhatsApp", ("simple", "whatsapp"), False),
     ("instagram", "Instagram", ("simple", "instagram"), False),
-]
+  ]
 
 
 def button(theme: str, slug: str, label: str, icon, primary: bool):
@@ -687,21 +718,27 @@ def button(theme: str, slug: str, label: str, icon, primary: bool):
 
 
 def main():
-    for theme in THEMES:
-        hero(theme)
-        for num, title, slug in SECTIONS:
-            section(theme, num, title, slug)
-        timeline(theme)
-        stack(theme)
-        for i in range(len(PROJECTS)):
-            project(theme, i)
-        now(theme)
-        contact(theme)
-        for b in BUTTONS:
-            button(theme, *b)
+    global LANG
+    for LANG in ("ru", "en"):
+        render_all()
     files = sorted(OUT.glob("*.svg"))
     total = sum(f.stat().st_size for f in files)
     print(f"{len(files)} files, {total / 1024:.0f} KiB")
+
+
+def render_all():
+    for theme in THEMES:
+        hero(theme)
+        for num, title, slug in sections():
+            section(theme, num, title, slug)
+        timeline(theme)
+        stack(theme)
+        for i in range(len(projects())):
+            project(theme, i)
+        now(theme)
+        contact(theme)
+        for b in buttons():
+            button(theme, *b)
 
 
 if __name__ == "__main__":

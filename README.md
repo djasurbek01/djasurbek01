@@ -1,3 +1,5 @@
+<p align="right"><sub><b>RU</b> · <a href="https://github.com/djasurbek01/djasurbek01/blob/master/README.en.md">EN</a></sub></p>
+
 <a href="https://nishonov.ru/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
